@@ -48,13 +48,25 @@ final class OverlayModel: ObservableObject {
     var resetKeySequence: () -> Void = {}
     private let system: MacWindowSystem
     private let loadSnapshot: @MainActor (Bool) async -> MacWindowSystem.Snapshot
+    private let loadThumbnail: @MainActor (WindowID) async -> NSImage?
+    private let activateWindow: @MainActor (WindowID) async -> MacWindowSystem.ActivationResult
     private var thumbnailTask: Task<Void, Never>?
     private var reloadGeneration = 0
     private var operationGeneration = 0
 
-    init(system: MacWindowSystem, loadSnapshot: (@MainActor (Bool) async -> MacWindowSystem.Snapshot)? = nil) {
+    convenience init(system: MacWindowSystem, loadSnapshot: (@MainActor (Bool) async -> MacWindowSystem.Snapshot)? = nil) {
+        self.init(system: system, loadSnapshot: loadSnapshot ?? system.snapshot,
+                  loadThumbnail: system.thumbnail, activateWindow: system.activate)
+    }
+
+    init(system: MacWindowSystem,
+         loadSnapshot: @escaping @MainActor (Bool) async -> MacWindowSystem.Snapshot,
+         loadThumbnail: @escaping @MainActor (WindowID) async -> NSImage?,
+         activateWindow: @escaping @MainActor (WindowID) async -> MacWindowSystem.ActivationResult) {
         self.system = system
-        self.loadSnapshot = loadSnapshot ?? { [system] prompt in await system.snapshot(promptForAccessibility: prompt) }
+        self.loadSnapshot = loadSnapshot
+        self.loadThumbnail = loadThumbnail
+        self.activateWindow = activateWindow
     }
 
     func reload(prompt: Bool = false) async {
@@ -90,7 +102,7 @@ final class OverlayModel: ObservableObject {
         case .activate(let id):
             activationFailure = nil
             Task {
-                switch await system.activate(id) {
+                switch await activateWindow(id) {
                 case .activated: dismiss()
                 case .failed(let reason):
                     activationFailure = reason
@@ -172,7 +184,7 @@ final class OverlayModel: ObservableObject {
         thumbnailTask = Task {
             for window in windows {
                 guard !Task.isCancelled else { return }
-                let image = await system.thumbnail(for: window.id)
+                let image = await loadThumbnail(window.id)
                 guard !Task.isCancelled else { return }
                 thumbnails[window.id] = image
             }
@@ -197,10 +209,14 @@ final class OverlayPanelController {
     private var searchModeObserver: AnyCancellable?
     private var isRetreated = false
 
-    init(windowSystem: MacWindowSystem, settings: ShortcutSettings) {
+    convenience init(windowSystem: MacWindowSystem, settings: ShortcutSettings) {
+        self.init(model: OverlayModel(system: windowSystem), settings: settings)
+    }
+
+    init(model: OverlayModel, settings: ShortcutSettings) {
+        self.model = model
         self.settings = settings
         matcher = NavigationKeyMatcher(bindings: settings.activeNavigationBindings)
-        model = OverlayModel(system: windowSystem)
         model.state = BrowserState(searchMode: settings.applicationSearchMode)
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: CGFloat(SwitcherLayout.minimumPanelWidth), height: 320), styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .popUpMenu
@@ -269,26 +285,30 @@ final class OverlayPanelController {
         panel.makeKeyAndOrderFront(nil)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.panel else { return event }
-            let result = Self.match(for: event, screen: self.model.state.screen,
-                firstResponder: self.panel.firstResponder,
-                hasAdditionalKeys: self.settings.activeNavigationBindings.hasAdditionalKeys,
-                windowsRevealed: self.model.state.windowsRevealed,
-                matcher: &self.matcher)
-            switch result {
-            case .unhandled: return event
-            case .consumed: break
-            case .startSearch:
-                self.matcher.reset()
-                self.model.inputMode = .search
-            case .leaveSearch:
-                self.matcher.reset()
-                self.model.inputMode = .list
-            case .command(let command):
-                self.model.send(command)
-            }
-            return nil
+            return self.handleKeyDown(event, firstResponder: self.panel.firstResponder)
         }
         Task { await model.reload() }
+    }
+
+    func handleKeyDown(_ event: NSEvent, firstResponder: NSResponder?) -> NSEvent? {
+        let result = Self.match(for: event, screen: model.state.screen,
+            firstResponder: firstResponder,
+            hasAdditionalKeys: settings.activeNavigationBindings.hasAdditionalKeys,
+            windowsRevealed: model.state.windowsRevealed,
+            matcher: &matcher)
+        switch result {
+        case .unhandled: return event
+        case .consumed: break
+        case .startSearch:
+            matcher.reset()
+            model.inputMode = .search
+        case .leaveSearch:
+            matcher.reset()
+            model.inputMode = .list
+        case .command(let command):
+            model.send(command)
+        }
+        return nil
     }
 
     private func close() {

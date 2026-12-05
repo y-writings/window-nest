@@ -1,17 +1,144 @@
 #if os(macOS)
 import AppKit
 import Carbon
+import Foundation
 import Testing
 import WindowNestCore
 @testable import WindowNest
 
 @Suite @MainActor
 struct OverlayNavigationTests {
+    private let singleWindowApp = ApplicationItem(id: 1, name: "Single", windows: [
+        WindowItem(id: WindowID(processIdentifier: 1, windowNumber: 1), title: "Only window"),
+    ])
+    private let multipleWindowApp = ApplicationItem(id: 2, name: "Multiple", windows: [
+        WindowItem(id: WindowID(processIdentifier: 2, windowNumber: 1), title: "First window"),
+        WindowItem(id: WindowID(processIdentifier: 2, windowNumber: 2), title: "Second window"),
+    ])
+
     private func key(_ characters: String, code: Int, modifiers: NSEvent.ModifierFlags = [],
                      at timestamp: TimeInterval = 0, repeat isRepeat: Bool = false) throws -> NSEvent {
         try #require(NSEvent.keyEvent(with: .keyDown, location: .zero,
             modifierFlags: modifiers, timestamp: timestamp, windowNumber: 0, context: nil,
             characters: characters, charactersIgnoringModifiers: characters, isARepeat: isRepeat, keyCode: UInt16(code)))
+    }
+
+    private func makeController(
+        bindings: NavigationBindings,
+        activateWindow: @escaping @MainActor (WindowID) async -> MacWindowSystem.ActivationResult = { _ in
+            Issue.record("Unexpected window activation")
+            return .failed("Unexpected window activation")
+        }
+    ) throws -> OverlayPanelController {
+        let suite = "WindowNestOverlayNavigationTests-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try NavigationBindingsStore(defaults: defaults).save(bindings)
+        let settings = ShortcutSettings(defaults: defaults, keyForVirtualKeyCode: { _ in "w" })
+        let snapshot = MacWindowSystem.Snapshot(applications: [singleWindowApp, multipleWindowApp],
+            icons: [:], permission: .ready, runningApplications: [:])
+        let model = OverlayModel(system: MacWindowSystem(), loadSnapshot: { _ in snapshot },
+            loadThumbnail: { _ in nil }, activateWindow: activateWindow)
+        let controller = OverlayPanelController(model: model, settings: settings)
+        model.state.replaceApplications(snapshot.applications)
+        return controller
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [NavigationBindings.standard, .vim])
+    func savedPresetNavigatesFromKeyEventsToWindowSelection(bindings: NavigationBindings) async throws {
+        var activatedWindows: [WindowID] = []
+        let controller = try makeController(bindings: bindings) { id in
+            activatedWindows.append(id)
+            return .activated
+        }
+        let model = controller.model
+        let (dismissals, dismiss) = AsyncStream<Void>.makeStream()
+        defer { dismiss.finish() }
+        var dismissalCount = 0
+        model.dismiss = {
+            dismissalCount += 1
+            dismiss.yield(())
+        }
+
+        let useVim = bindings == .vim
+        let right = try useVim ? key("l", code: kVK_ANSI_L) : key("\u{f703}", code: kVK_RightArrow)
+        let left = try useVim ? key("h", code: kVK_ANSI_H) : key("\u{f702}", code: kVK_LeftArrow)
+        let down = try useVim ? key("j", code: kVK_ANSI_J) : key("\u{f701}", code: kVK_DownArrow)
+        let escape = try key("\u{1b}", code: kVK_Escape)
+        let enter = try key("\r", code: kVK_Return)
+
+        #expect(model.navigationBindings == bindings)
+        #expect(model.state.selectedApplication?.id == singleWindowApp.id)
+        #expect(controller.handleKeyDown(right, firstResponder: nil) == nil)
+        #expect(model.state.selectedApplication?.id == multipleWindowApp.id)
+        #expect(controller.handleKeyDown(left, firstResponder: nil) == nil)
+        #expect(model.state.selectedApplication?.id == singleWindowApp.id)
+
+        #expect(controller.handleKeyDown(down, firstResponder: nil) == nil)
+        #expect(model.state.screen == .applications)
+        #expect(model.state.windowsRevealed)
+        #expect(model.state.visibleWindows == singleWindowApp.windows)
+        #expect(controller.handleKeyDown(escape, firstResponder: nil) == nil)
+        #expect(!model.state.windowsRevealed)
+        #expect(model.state.visibleWindows.isEmpty)
+
+        #expect(controller.handleKeyDown(right, firstResponder: nil) == nil)
+        #expect(controller.handleKeyDown(enter, firstResponder: nil) == nil)
+        #expect(model.state.screen == .windows(applicationID: multipleWindowApp.id))
+        #expect(model.state.visibleWindows == multipleWindowApp.windows)
+        #expect(controller.handleKeyDown(escape, firstResponder: nil) == nil)
+        #expect(model.state.screen == .applications)
+        #expect(model.state.selectedApplication?.id == multipleWindowApp.id)
+
+        #expect(controller.handleKeyDown(down, firstResponder: nil) == nil)
+        #expect(model.state.windowsRevealed)
+        #expect(model.state.visibleWindows == multipleWindowApp.windows)
+        #expect(model.state.selectedWindowIndex == 0)
+        #expect(controller.handleKeyDown(down, firstResponder: nil) == nil)
+        #expect(model.state.selectedWindowIndex == 1)
+        #expect(dismissalCount == 0)
+
+        #expect(controller.handleKeyDown(enter, firstResponder: nil) == nil)
+        var pendingDismissals = dismissals.makeAsyncIterator()
+        _ = try #require(await pendingDismissals.next())
+        #expect(dismissalCount == 1)
+        #expect(activatedWindows == [multipleWindowApp.windows[1].id])
+    }
+
+    @Test func savedVimSequenceConsumesPrefixesAndRecoversFromMismatches() throws {
+        let controller = try makeController(bindings: .vim)
+        let model = controller.model
+        var dismissalCount = 0
+        model.dismiss = { dismissalCount += 1 }
+
+        let right = try key("l", code: kVK_ANSI_L)
+        #expect(controller.handleKeyDown(right, firstResponder: nil) == nil)
+        #expect(model.state.selectedApplication?.id == multipleWindowApp.id)
+        let secondAppSelected = model.state
+
+        let prefix = try key("g", code: kVK_ANSI_G, at: 1)
+        #expect(controller.handleKeyDown(prefix, firstResponder: nil) == nil)
+        #expect(model.state == secondAppSelected)
+        let mismatch = try key("x", code: kVK_ANSI_X, at: 1.1)
+        #expect(controller.handleKeyDown(mismatch, firstResponder: nil) === mismatch)
+        #expect(model.state == secondAppSelected)
+
+        let freshPrefix = try key("g", code: kVK_ANSI_G, at: 1.2)
+        #expect(controller.handleKeyDown(freshPrefix, firstResponder: nil) == nil)
+        #expect(model.state == secondAppSelected)
+        let completion = try key("g", code: kVK_ANSI_G, at: 1.3)
+        #expect(controller.handleKeyDown(completion, firstResponder: nil) == nil)
+        #expect(model.state.selectedApplication?.id == singleWindowApp.id)
+
+        let anotherPrefix = try key("g", code: kVK_ANSI_G, at: 1.4)
+        #expect(controller.handleKeyDown(anotherPrefix, firstResponder: nil) == nil)
+        let boundMismatch = try key("l", code: kVK_ANSI_L, at: 1.5)
+        #expect(controller.handleKeyDown(boundMismatch, firstResponder: nil) == nil)
+        #expect(model.state == secondAppSelected)
+
+        let escape = try key("\u{1b}", code: kVK_Escape, at: 1.6)
+        #expect(controller.handleKeyDown(escape, firstResponder: nil) == nil)
+        #expect(dismissalCount == 1)
     }
 
     @Test(arguments: [NavigationBindings.standard, .vim])
