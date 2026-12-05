@@ -3,6 +3,7 @@ services:
     build: .
     volumes:
       - ./Package.swift:/workspace/Package.swift:ro
+      - ./Package.resolved:/workspace/Package.resolved:ro
       - ./Sources:/workspace/Sources:ro
       - ./Tests:/workspace/Tests:ro
       - swift-build:/workspace/.build

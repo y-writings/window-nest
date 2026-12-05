@@ -46,6 +46,7 @@ final class OverlayModel: ObservableObject {
     var retreat: () -> Void = {}
     var restore: () -> Void = {}
     var resetKeySequence: () -> Void = {}
+    var recordTelemetry: @MainActor (UsageTelemetry.Event) -> Void = { _ in }
     private let system: MacWindowSystem
     private let loadSnapshot: @MainActor (Bool) async -> MacWindowSystem.Snapshot
     private let loadThumbnail: @MainActor (WindowID) async -> NSImage?
@@ -101,9 +102,13 @@ final class OverlayModel: ObservableObject {
         case .refresh: Task { await reload() }
         case .activate(let id):
             activationFailure = nil
+            let activationStarted = DispatchTime.now()
             Task {
                 switch await activateWindow(id) {
-                case .activated: dismiss()
+                case .activated:
+                    let elapsed = DispatchTime.now().uptimeNanoseconds - activationStarted.uptimeNanoseconds
+                    recordTelemetry(.windowActivated(durationMilliseconds: Int(elapsed / 1_000_000)))
+                    dismiss()
                 case .failed(let reason):
                     activationFailure = reason
                     await reload()
@@ -283,6 +288,7 @@ final class OverlayPanelController {
         updateViewportFromScreen()
         resizePanelToLayout()
         panel.makeKeyAndOrderFront(nil)
+        if panel.isVisible { model.recordTelemetry(.panelShown) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.panel else { return event }
             return self.handleKeyDown(event, firstResponder: self.panel.firstResponder)

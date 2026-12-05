@@ -1,0 +1,14 @@
+{
+  "originHash" : "5f246122e17ac2a7c347227e425d6a72620455c69cf7e8765e551e0f1c9a37fd",
+  "pins" : [
+    {
+      "identity" : "telemetry",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/y-writings/telemetry.git",
+      "state" : {
+        "revision" : "e2a693544d12f50022f2a7893288350e4f6b3a92"
+      }
+    }
+  ],
+  "version" : 3
+}

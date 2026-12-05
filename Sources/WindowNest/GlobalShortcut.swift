@@ -27,6 +27,9 @@ final class ShortcutSettings: ObservableObject {
     @Published private(set) var navigationBindings: NavigationBindings
     @Published private(set) var activeNavigationBindings: NavigationBindings = .standard
     @Published var bindingError: String?
+    @Published var telemetryEnabled: Bool {
+        didSet { defaults.set(telemetryEnabled, forKey: "telemetryEnabled") }
+    }
     @Published var applicationSearchMode: ApplicationSearchMode {
         didSet {
             searchModeStore.value = applicationSearchMode
@@ -42,6 +45,7 @@ final class ShortcutSettings: ObservableObject {
         navigationBindings = navigationStore.load()
         searchModeStore = ApplicationSearchModeStore(defaults: defaults)
         applicationSearchMode = searchModeStore.value
+        telemetryEnabled = defaults.bool(forKey: "telemetryEnabled")
         globalShortcut = GlobalShortcutConfiguration(
             keyCode: UInt32(defaults.object(forKey: "shortcutKeyCode") as? Int ?? kVK_ANSI_W),
             modifiers: UInt32(defaults.object(forKey: "shortcutModifiers") as? Int ?? (cmdKey | optionKey)))
@@ -180,6 +184,7 @@ final class GlobalShortcut {
 
 struct SettingsView: View {
     @ObservedObject var settings: ShortcutSettings
+    let telemetryAvailable: Bool
     var body: some View {
         Form {
             GlobalShortcutControls(settings: settings)
@@ -201,6 +206,15 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.radioGroup)
                 Text("Fuzzy finds characters in order, so ‘pass’ finds 1Password. Prefix only matches the beginning, so ‘pass’ does not; ‘1pa’ does.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Telemetry") {
+                Toggle("Share usage events", isOn: $settings.telemetryEnabled)
+                    .disabled(!telemetryAvailable)
+                Text(telemetryAvailable
+                     ? "Shares launches, panel opens, and successful window switches with PostHog via your local collector."
+                     : "Usage events are available in release builds of WindowNest.app.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

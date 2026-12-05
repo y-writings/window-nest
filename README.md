@@ -153,6 +153,8 @@ weekly タグの作成は **Release macOS app** を自動起動します。
 ## ビルドと起動
 
 macOS の Swift / Xcode ツールチェーンを使用します。
+ソースからビルドする際は、SwiftPM が GitHub から固定リビジョンの
+[Telemetry SDK](https://github.com/y-writings/telemetry) を取得します。
 
 macOS 27 SDK では SwiftUI の `@State` に同名のマクロが追加されています。WindowNest は
 `State` の property wrapper initializer を明示しているため、`SwiftUIMacros` を含まない
@@ -248,7 +250,8 @@ mise run docker:shell
 ```
 
 各タスクは必要なイメージをビルドし、終了時にコンテナを削除します。
-ソースはホストのエディタで編集してください。`Package.swift`、`Sources/`、`Tests/` を読み取り専用でマウントするため、変更はコンテナ内にも反映されます。
+ソースはホストのエディタで編集してください。`Package.swift`、`Package.resolved`、`Sources/`、`Tests/` を
+読み取り専用でマウントするため、変更はコンテナ内にも反映されます。
 ビルド生成物とキャッシュは Docker の名前付き volume に保存し、ホストの `.build/` や Swift キャッシュとは共有しません。
 シェル内では `swift build` / `swift test` を実行できます。
 
@@ -400,6 +403,46 @@ Applications の一覧では検索への導線を保証するため `/` と `⌘
 起動時とキーボード配列の変更時にも競合を確認します。保存済みの移動キーに新たな競合が生じた場合は、設定画面に警告を表示して該当する組み合わせだけを一時的に無効にします。保存内容は変更せず、競合がなくなると自動で復帰します。配列を読み取れない間は追加の移動キーを一時的に無効にし、標準の矢印キーなどは引き続き使えます。
 
 ウインドウが選択中に閉じた場合は、前面化直前に同じプロセス ID と CGWindow ID が存在するか再確認します。存在しなければ別のウインドウを開かず、一覧を更新します。
+
+## テレメトリ
+
+テレメトリは既定でオフです。Release 版の `WindowNest.app` で
+**Settings… → Telemetry → Share usage events** をオンにすると、
+アプリは `127.0.0.1:17483` の Collector にイベントを送ります。
+PostHog への転送は Collector が行います。
+デバッグビルドとテストからは送信しません。
+
+1. [Collector のセットアップ手順](https://github.com/y-writings/telemetry/blob/main/docs/architecture.md)に沿って、
+   `~/Library/Application Support/telemetry/collector.json` に設定を保存します。
+   `device_id` と `distinct_id` には仮名を使います。WindowNest はこのファイルから同じ仮名を読み取ります。
+2. 次の `window-nest` 項目を既存の `apps` に加え、Collector を既定のポートで起動します。
+
+   ```json
+   {
+     "window-nest": {
+       "type": "gui",
+       "labels": {
+         "screen": ["switcher_panel"],
+         "workflow": ["window_selection"]
+       }
+     }
+   }
+   ```
+
+3. WindowNest のテレメトリをオンにします。起動イベントの確認にはアプリを再起動してください。
+   PostHog を使わずに動作確認する場合は、既定ポートで稼働中の Collector を停止し、
+   テスト用の SQLite ファイルを指定した `--queue-only` モードで確認します。
+
+- `app_launched` はアプリ起動時に送ります。固有の属性はありません。
+- `screen_viewed` は新しいパネルを表示したときに `screen=switcher_panel` を送ります。
+- `workflow_completed` は選択したウインドウの前面化に成功したときに
+  `workflow=window_selection` と確定から前面化までの `duration_ms` を送ります。
+
+共通属性はアプリ ID・バージョン・種別、設定した仮名 ID、ランダムなセッション ID です。
+対象のアプリ名、ウインドウのタイトル、検索語、入力キー、ウインドウの識別子は送信しません。
+設定をオフにすると新規送信を停止します。すでに Collector が受理したイベントの扱いは
+[Collector のプライバシー設定](https://github.com/y-writings/telemetry/blob/main/docs/privacy.md)を参照してください。
+設定ファイルがない場合や Collector が停止している場合も、ウインドウ切り替えはそのまま使えます。
 
 ## 初期版の対応範囲と既知の制約
 

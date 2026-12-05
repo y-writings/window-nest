@@ -52,6 +52,12 @@ struct OverlayNavigationTests {
             return .activated
         }
         let model = controller.model
+        var activationDurations: [Int] = []
+        model.recordTelemetry = { event in
+            if case let .windowActivated(durationMilliseconds) = event {
+                activationDurations.append(durationMilliseconds)
+            }
+        }
         let (dismissals, dismiss) = AsyncStream<Void>.makeStream()
         defer { dismiss.finish() }
         var dismissalCount = 0
@@ -97,12 +103,16 @@ struct OverlayNavigationTests {
         #expect(controller.handleKeyDown(down, firstResponder: nil) == nil)
         #expect(model.state.selectedWindowIndex == 1)
         #expect(dismissalCount == 0)
+        #expect(activationDurations.isEmpty)
 
         #expect(controller.handleKeyDown(enter, firstResponder: nil) == nil)
         var pendingDismissals = dismissals.makeAsyncIterator()
         _ = try #require(await pendingDismissals.next())
         #expect(dismissalCount == 1)
         #expect(activatedWindows == [multipleWindowApp.windows[1].id])
+        let duration = try #require(activationDurations.first)
+        #expect(activationDurations.count == 1)
+        #expect(duration >= 0)
     }
 
     @Test func savedVimSequenceConsumesPrefixesAndRecoversFromMismatches() throws {

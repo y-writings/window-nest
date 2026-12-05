@@ -2,7 +2,7 @@ FROM swift:6.0.3-jammy@sha256:a159706c0c52c1025998a87bc2ab3ceba71416a00110b31cc2
 
 WORKDIR /workspace
 
-COPY Package.swift ./
+COPY Package.swift Package.resolved ./
 COPY Sources ./Sources
 COPY Tests ./Tests
 
