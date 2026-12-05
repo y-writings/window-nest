@@ -33,7 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showOverlay() {
         if panel == nil {
-            panel = OverlayPanelController(windowSystem: windowSystem, settings: settings, recordTelemetry: telemetry.record)
+            let controller = OverlayPanelController(windowSystem: windowSystem, settings: settings)
+            controller.model.recordTelemetry = telemetry.record
+            panel = controller
         }
         panel?.present()
     }
