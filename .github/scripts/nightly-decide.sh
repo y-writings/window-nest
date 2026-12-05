@@ -2,7 +2,7 @@
 # Decide whether the Nightly workflow should build and publish.
 #
 # "Application changes" are the paths that affect the source build Homebrew
-# runs: Sources/, Package.swift, Package.resolved, Resources/, and Vendor/.
+# runs: Sources/, Package.swift, Package.resolved, and Resources/.
 # Tests, docs, Formula, Makefile, and CI do not count. The formula invokes
 # `swift build` itself, so a Makefile-only edit does not change the nightly.
 # When no nightly-* tag exists yet, publish current main once so the formula
@@ -14,7 +14,7 @@ set -euo pipefail
 
 export LC_ALL=C
 
-APP_PATHS=(Sources Package.swift Package.resolved Resources Vendor)
+APP_PATHS=(Sources Package.swift Package.resolved Resources)
 
 emit() {
   if [[ -n "${GITHUB_OUTPUT:-}" ]]; then

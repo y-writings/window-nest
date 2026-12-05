@@ -137,7 +137,7 @@ PR のブランチはチャネルごとに分けます。
 公開途中で失敗した場合も、同じタグで **Release macOS app** を再実行できます。
 
 Nightly は毎日 15:00 UTC（日本時間 0:00）に、前回のタグから `Sources/`、`Package.swift`、
-`Package.resolved`、`Resources/`、`Vendor/` に変更があるときだけテスト・ビルド・タグ作成・Formula 更新を実行し、
+`Package.resolved`、`Resources/` に変更があるときだけテスト・ビルド・タグ作成・Formula 更新を実行し、
 続けて同じタグを **Release macOS app** に渡します。
 初回はアプリの変更がないとスキップするため、設定後に既存タグ（例: `nightly-2026.11.05`）で
 **Release macOS app** を手動実行してください。
@@ -153,6 +153,8 @@ weekly タグの作成は **Release macOS app** を自動起動します。
 ## ビルドと起動
 
 macOS の Swift / Xcode ツールチェーンを使用します。
+ソースからビルドする際は、SwiftPM が GitHub から固定リビジョンの
+[Telemetry SDK](https://github.com/y-writings/telemetry) を取得します。
 
 macOS 27 SDK では SwiftUI の `@State` に同名のマクロが追加されています。WindowNest は
 `State` の property wrapper initializer を明示しているため、`SwiftUIMacros` を含まない
@@ -248,7 +250,8 @@ mise run docker:shell
 ```
 
 各タスクは必要なイメージをビルドし、終了時にコンテナを削除します。
-ソースはホストのエディタで編集してください。`Package.swift`、`Sources/`、`Tests/`、`Vendor/` を読み取り専用でマウントするため、変更はコンテナ内にも反映されます。
+ソースはホストのエディタで編集してください。`Package.swift`、`Package.resolved`、`Sources/`、`Tests/` を
+読み取り専用でマウントするため、変更はコンテナ内にも反映されます。
 ビルド生成物とキャッシュは Docker の名前付き volume に保存し、ホストの `.build/` や Swift キャッシュとは共有しません。
 シェル内では `swift build` / `swift test` を実行できます。
 

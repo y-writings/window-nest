@@ -1,8 +1,7 @@
 **
 !Package.swift
+!Package.resolved
 !Sources/
 !Sources/**
 !Tests/
 !Tests/**
-!Vendor/
-!Vendor/**
