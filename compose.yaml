@@ -5,6 +5,7 @@ services:
       - ./Package.swift:/workspace/Package.swift:ro
       - ./Sources:/workspace/Sources:ro
       - ./Tests:/workspace/Tests:ro
+      - ./Vendor:/workspace/Vendor:ro
       - swift-build:/workspace/.build
       - swift-cache:/root/.cache
 volumes:

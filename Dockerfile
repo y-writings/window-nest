@@ -5,5 +5,6 @@ WORKDIR /workspace
 COPY Package.swift ./
 COPY Sources ./Sources
 COPY Tests ./Tests
+COPY Vendor ./Vendor
 
 CMD ["swift", "test"]

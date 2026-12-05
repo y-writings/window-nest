@@ -90,8 +90,12 @@ func cancelledOperationCannotRestoreAfterReturningToOverlay() async {
 
 @Test(.timeLimit(.minutes(1))) @MainActor
 func retreatedPanelHidesAndShortcutPreservesTheSession() async {
-    let controller = OverlayPanelController(windowSystem: MacWindowSystem(), settings: ShortcutSettings())
+    var panelPresentations = 0
+    let controller = OverlayPanelController(windowSystem: MacWindowSystem(), settings: ShortcutSettings()) { event in
+        if case .panelShown = event { panelPresentations += 1 }
+    }
     controller.present()
+    #expect(panelPresentations == 1)
     let panel = controller.panel
     let model = controller.model
     let item = ApplicationItem(id: -1, name: "Current", windows: [])
@@ -110,6 +114,7 @@ func retreatedPanelHidesAndShortcutPreservesTheSession() async {
     #expect(model.state == priorState)
     controller.present()
     #expect(!panel.isVisible)
+    #expect(panelPresentations == 1)
 
     var iterator = request.makeAsyncIterator()
     let completion = await iterator.next()

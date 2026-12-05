@@ -8,9 +8,15 @@ let package = Package(
         .executable(name: "WindowNest", targets: ["WindowNest"]),
         .library(name: "WindowNestCore", targets: ["WindowNestCore"]),
     ],
+    dependencies: [
+        .package(name: "Telemetry", path: "Vendor/telemetry/sdk/swift"),
+    ],
     targets: [
         .target(name: "WindowNestCore"),
-        .executableTarget(name: "WindowNest", dependencies: ["WindowNestCore"]),
+        .executableTarget(
+            name: "WindowNest",
+            dependencies: ["WindowNestCore", .product(name: "Telemetry", package: "Telemetry")]
+        ),
         .testTarget(name: "WindowNestCoreTests", dependencies: ["WindowNestCore"]),
         .testTarget(name: "WindowNestTests", dependencies: ["WindowNest", "WindowNestCore"]),
     ]

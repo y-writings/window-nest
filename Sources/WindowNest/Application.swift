@@ -15,7 +15,7 @@ struct WindowNestApp: App {
             Button("Quit WindowNest") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
-        Settings { SettingsView(settings: appDelegate.settings) }
+        Settings { SettingsView(settings: appDelegate.settings, telemetryAvailable: appDelegate.telemetry.isAvailable) }
     }
 }
 #else

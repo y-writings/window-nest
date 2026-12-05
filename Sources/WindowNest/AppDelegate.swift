@@ -1,13 +1,16 @@
 #if os(macOS)
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = ShortcutSettings()
+    let telemetry = UsageTelemetry.live()
     private let windowSystem = MacWindowSystem()
     private var shortcut: GlobalShortcut?
     private var panel: OverlayPanelController?
+    private var telemetryPreferenceObserver: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -15,6 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .shortcutDidChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.installShortcut() }
         }
+        telemetryPreferenceObserver = settings.$telemetryEnabled.sink { [telemetry] enabled in
+            telemetry.setEnabled(enabled)
+        }
+        telemetry.record(.appLaunched)
     }
 
     private func installShortcut() {
@@ -25,7 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showOverlay() {
-        if panel == nil { panel = OverlayPanelController(windowSystem: windowSystem, settings: settings) }
+        if panel == nil {
+            panel = OverlayPanelController(windowSystem: windowSystem, settings: settings, recordTelemetry: telemetry.record)
+        }
         panel?.present()
     }
 }

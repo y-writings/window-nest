@@ -46,6 +46,7 @@ final class OverlayModel: ObservableObject {
     var retreat: () -> Void = {}
     var restore: () -> Void = {}
     var resetKeySequence: () -> Void = {}
+    var recordTelemetry: (UsageTelemetry.Event) -> Void = { _ in }
     private let system: MacWindowSystem
     private let loadSnapshot: @MainActor (Bool) async -> MacWindowSystem.Snapshot
     private var thumbnailTask: Task<Void, Never>?
@@ -89,9 +90,13 @@ final class OverlayModel: ObservableObject {
         case .refresh: Task { await reload() }
         case .activate(let id):
             activationFailure = nil
+            let activationStarted = DispatchTime.now()
             Task {
                 switch await system.activate(id) {
-                case .activated: dismiss()
+                case .activated:
+                    let elapsed = DispatchTime.now().uptimeNanoseconds - activationStarted.uptimeNanoseconds
+                    recordTelemetry(.windowActivated(durationMilliseconds: Int(elapsed / 1_000_000)))
+                    dismiss()
                 case .failed(let reason):
                     activationFailure = reason
                     await reload()
@@ -197,10 +202,12 @@ final class OverlayPanelController {
     private var searchModeObserver: AnyCancellable?
     private var isRetreated = false
 
-    init(windowSystem: MacWindowSystem, settings: ShortcutSettings) {
+    init(windowSystem: MacWindowSystem, settings: ShortcutSettings,
+         recordTelemetry: @escaping (UsageTelemetry.Event) -> Void = { _ in }) {
         self.settings = settings
         matcher = NavigationKeyMatcher(bindings: settings.activeNavigationBindings)
         model = OverlayModel(system: windowSystem)
+        model.recordTelemetry = recordTelemetry
         model.state = BrowserState(searchMode: settings.applicationSearchMode)
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: CGFloat(SwitcherLayout.minimumPanelWidth), height: 320), styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .popUpMenu
@@ -267,6 +274,7 @@ final class OverlayPanelController {
         updateViewportFromScreen()
         resizePanelToLayout()
         panel.makeKeyAndOrderFront(nil)
+        if panel.isVisible { model.recordTelemetry(.panelShown) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, event.window === self.panel else { return event }
             let result = Self.match(for: event, screen: self.model.state.screen,

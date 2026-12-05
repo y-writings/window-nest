@@ -93,6 +93,20 @@ struct ShortcutSettingsTests {
         #expect(KeyboardLayout.character(for: UInt16(kVK_ANSI_W))?.isEmpty == false)
     }
 
+    @Test func telemetryDefaultsToOffAndPersistsTheUsersChoice() throws {
+        let (suite, defaults) = try makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = ShortcutSettings(defaults: defaults)
+        #expect(!settings.telemetryEnabled)
+
+        settings.telemetryEnabled = true
+        let restored = ShortcutSettings(defaults: defaults)
+        #expect(restored.telemetryEnabled)
+
+        restored.telemetryEnabled = false
+        #expect(!ShortcutSettings(defaults: defaults).telemetryEnabled)
+    }
+
     @Test func searchModePersistsAlongsideGlobalAndNavigationSettings() throws {
         let (suite, defaults) = try makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
