@@ -225,8 +225,6 @@ struct SettingsView: View {
 private struct NavigationBindingRow: View {
     @ObservedObject var settings: ShortcutSettings
     let action: NavigationAction
-    // Spell out the property-wrapper initializer so Swift does not select the
-    // zero-argument SwiftUIMacros.StateMacro shipped in newer macOS SDKs.
     @State(initialValue: NavigationKeyRecording()) private var recording: NavigationKeyRecording
     private var title: String {
         switch action {

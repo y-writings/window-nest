@@ -12,5 +12,7 @@ jobs:
         run: swift test
       - name: Test Homebrew Cask generation
         run: python3 -m unittest discover -s Tests/Homebrew -v
+      - name: Run repository checks
+        run: python3 -m unittest discover -s Tests/Checks -v
       - name: Build app
         run: make app
