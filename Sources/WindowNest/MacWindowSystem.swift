@@ -12,7 +12,7 @@ final class MacWindowSystem {
         case failed(String)
     }
 
-    private static let logger = Logger(subsystem: "com.ywritings.WindowNest", category: "WindowActivation")
+    private static let logger = Logger(subsystem: "dev.ywritings.WindowNest", category: "WindowActivation")
     struct Snapshot {
         let applications: [ApplicationItem]
         let icons: [Int32: NSImage]
