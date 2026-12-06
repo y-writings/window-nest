@@ -8,3 +8,4 @@
 | --- | --- |
 | `@State` は `@State(initialValue:)` と書く | `python3 -m unittest discover -s Tests/Checks -v` |
 | バンドル ID は `Resources/Info.plist` の `CFBundleIdentifier` と揃える | `python3 -m unittest discover -s Tests/Checks -v` |
+| パイプの読み手に `grep -q` を書かない。`grep ... >/dev/null` と書く | `python3 -m unittest discover -s Tests/Checks -v` |
