@@ -63,6 +63,7 @@ class PipelineGrepTests(unittest.TestCase):
               exit 0
             fi
             foo || grep -q pattern "$file"
+            producer | cat; grep -q pattern "$file"
             tar -tzf "${tmp}" | grep '/Package.swift$' >/dev/null
             tar -tzf "${tmp}" | grep -E '/Package.swift$'
             # tar -tzf "${tmp}" | grep -q '/Package.swift$'
@@ -75,6 +76,8 @@ class PipelineGrepTests(unittest.TestCase):
         for source in (
             "tar -tzf \"$tmp\" | grep --quiet pattern\n",
             "tar -tzf \"$tmp\" \\\n  | grep -E -q pattern\n",
+            "tar -tzf \"$tmp\" |\n  grep -q pattern\n",
+            "producer | grep -q pattern; echo done\n",
         ):
             with self.subTest(source=source):
                 result = self.check(source)

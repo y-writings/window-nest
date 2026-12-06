@@ -43,6 +43,55 @@ def strip_comment(line: str) -> str:
     return "".join(out)
 
 
+def split_commands(code: str) -> list[str]:
+    """Split one AND/OR list into simple commands at ; and &."""
+    parts = []
+    buf = []
+    quote = None
+    i = 0
+    while i < len(code):
+        char = code[i]
+        if quote:
+            buf.append(char)
+            if char == "\\" and quote == '"':
+                if i + 1 < len(code):
+                    buf.append(code[i + 1])
+                    i += 2
+                    continue
+            if char == quote:
+                quote = None
+            i += 1
+            continue
+        if char in "\"'":
+            quote = char
+            buf.append(char)
+            i += 1
+            continue
+        if char == ";":
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        if char == "&":
+            previous = buf[-1] if buf else ""
+            nxt = code[i + 1] if i + 1 < len(code) else ""
+            if nxt == "&" or previous in "<>|":
+                buf.append(char)
+                i += 1
+                if nxt == "&":
+                    buf.append("&")
+                    i += 1
+                continue
+            parts.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        buf.append(char)
+        i += 1
+    parts.append("".join(buf))
+    return parts
+
+
 def split_pipes(code: str) -> list[str]:
     parts = []
     buf = []
@@ -129,16 +178,20 @@ def segment_has_quiet_grep(segment: str) -> bool:
     return False
 
 
+def ends_with_open_pipe(line: str) -> bool:
+    code = strip_comment(line).rstrip()
+    return code.endswith("|") and not code.endswith("||")
+
+
 def logical_lines(text: str):
     pending = []
     start = 1
     for number, line in enumerate(text.splitlines(), start=1):
         if not pending:
             start = number
-        if line.endswith("\\"):
-            pending.append(line[:-1])
+        pending.append(line[:-1] if line.endswith("\\") else line)
+        if line.endswith("\\") or ends_with_open_pipe(line):
             continue
-        pending.append(line)
         yield start, "".join(pending)
         pending = []
     if pending:
@@ -148,9 +201,11 @@ def logical_lines(text: str):
 def violations(text: str, path: str) -> list[str]:
     found = []
     for line_number, line in logical_lines(text):
-        parts = split_pipes(strip_comment(line))
-        if any(segment_has_quiet_grep(part) for part in parts[1:]):
-            found.append(f"{path}:{line_number}: {MESSAGE}")
+        for command in split_commands(strip_comment(line)):
+            parts = split_pipes(command)
+            if any(segment_has_quiet_grep(part) for part in parts[1:]):
+                found.append(f"{path}:{line_number}: {MESSAGE}")
+                break
     return found
 
 
