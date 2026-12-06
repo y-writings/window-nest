@@ -3,9 +3,9 @@ class WindowNestNightly < Formula
   homepage "https://github.com/y-writings/window-nest"
   # The Nightly workflow replaces this pin with the latest nightly-* tag archive.
   # nightly-pin: begin
-  url "https://github.com/y-writings/window-nest/archive/refs/tags/nightly-2026.12.05.tar.gz"
-  version "2026.12.05"
-  sha256 "e89b71f110c639268b93041cb9730ceed9d4311d08d3171d81103f2ebcac99df"
+  url "https://github.com/y-writings/window-nest/archive/refs/tags/nightly-2026.12.06.tar.gz"
+  version "2026.12.06"
+  sha256 "0099c6e84af5c31247146901bb473b7524ec1c22fe72292cd3689aec1e73b5a8"
   # nightly-pin: end
   license "MIT"
 
