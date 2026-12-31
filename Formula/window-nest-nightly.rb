@@ -1,9 +1,9 @@
 class WindowNestNightly < Formula
   desc "Keyboard-driven window switcher for macOS (nightly)"
-  homepage "https://github.com/y-writings/window-nest"
+  homepage "https://github.com/yororaji/window-nest"
   # The Nightly workflow replaces this pin with the latest nightly-* tag archive.
   # nightly-pin: begin
-  url "https://github.com/y-writings/window-nest/archive/refs/tags/nightly-2026.12.06.tar.gz"
+  url "https://github.com/yororaji/window-nest/archive/refs/tags/nightly-2026.12.06.tar.gz"
   version "2026.12.06"
   sha256 "0099c6e84af5c31247146901bb473b7524ec1c22fe72292cd3689aec1e73b5a8"
   # nightly-pin: end

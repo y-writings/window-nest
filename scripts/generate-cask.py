@@ -28,10 +28,10 @@ print(f'''cask "{token}" do
   version "{version}"
   sha256 "{checksum}"
 
-  url "https://github.com/y-writings/window-nest/releases/download/{channel}-#{{version}}/WindowNest.zip"
+  url "https://github.com/yororaji/window-nest/releases/download/{channel}-#{{version}}/WindowNest.zip"
   name "WindowNest"
   desc "Keyboard-driven window switcher for macOS"
-  homepage "https://github.com/y-writings/window-nest"
+  homepage "https://github.com/yororaji/window-nest"
 
   conflicts_with cask: "{conflict}"
   depends_on macos: :sonoma
