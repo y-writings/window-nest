@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tag the built commit and pin Formula/window-nest-nightly.rb to that tag.
 #
-# Tag names follow y-writings/calver-beacon-action: canonical nightly-YYYY.MM.DD
+# Tag names follow yororaji/calver-beacon-action: canonical nightly-YYYY.MM.DD
 # (UTC), optional same-day suffix nightly-YYYY.MM.DD-<alnum>, lightweight and
 # immutable. This script tags the commit that was built, which that action
 # cannot do because it only resolves a branch tip. A canonical tag is not

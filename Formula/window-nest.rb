@@ -1,10 +1,10 @@
 class WindowNest < Formula
   desc "Keyboard-driven window switcher for macOS"
-  homepage "https://github.com/y-writings/window-nest"
-  url "https://github.com/y-writings/window-nest/archive/refs/tags/weekly-2026.10.26.tar.gz"
+  homepage "https://github.com/yororaji/window-nest"
+  url "https://github.com/yororaji/window-nest/archive/refs/tags/weekly-2026.10.26.tar.gz"
   sha256 "11b2b1b217253229f786723aea460f0af9476c301af40b0e04af6336c0224996"
   license "MIT"
-  head "https://github.com/y-writings/window-nest.git", branch: "main"
+  head "https://github.com/yororaji/window-nest.git", branch: "main"
 
   # Snapshots are weekly CalVer tags. This repository has no GitHub Releases.
   # Nightlies are Formula/window-nest-nightly.rb and nightly-* tags.

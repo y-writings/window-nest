@@ -26,12 +26,12 @@ Cask は、対象タグの **Release macOS app** が成功し、生成された 
 公式以外の tap は信頼が必要です。tap 全体ではなく、インストールする Cask だけを信頼します。
 
 ```bash
-brew tap y-writings/window-nest https://github.com/y-writings/window-nest
-brew trust --cask y-writings/window-nest/window-nest
+brew tap yororaji/window-nest https://github.com/yororaji/window-nest
+brew trust --cask yororaji/window-nest/window-nest
 brew install --cask window-nest
 ```
 
-URL 付きの `brew tap` は省略できません。省略すると `y-writings/homebrew-window-nest` を探しにいきます。
+URL 付きの `brew tap` は省略できません。省略すると `yororaji/homebrew-window-nest` を探しにいきます。
 **`--cask` を省略すると、同名のソースビルド用 Formula が選ばれます。**
 更新は `brew upgrade --cask window-nest` です。
 
@@ -43,8 +43,8 @@ URL 付きの `brew tap` は省略できません。省略すると `y-writings/
 信頼は Cask ごとに必要です。
 
 ```bash
-brew tap y-writings/window-nest https://github.com/y-writings/window-nest
-brew trust --cask y-writings/window-nest/window-nest-nightly
+brew tap yororaji/window-nest https://github.com/yororaji/window-nest
+brew trust --cask yororaji/window-nest/window-nest-nightly
 brew install --cask window-nest-nightly
 ```
 
@@ -60,7 +60,7 @@ brew install --cask window-nest-nightly
 
 ```bash
 brew update
-brew info --cask y-writings/window-nest/window-nest-nightly
+brew info --cask yororaji/window-nest/window-nest-nightly
 ```
 
 Cask の情報が表示されたら、メニューバーの **Quit WindowNest** から終了し、次を実行します。
@@ -68,7 +68,7 @@ Cask の情報が表示されたら、メニューバーの **Quit WindowNest** 
 
 ```bash
 brew uninstall --formula window-nest-nightly
-brew trust --cask y-writings/window-nest/window-nest-nightly
+brew trust --cask yororaji/window-nest/window-nest-nightly
 brew install --cask window-nest-nightly
 ```
 
@@ -94,13 +94,13 @@ open /Applications/WindowNest.app
 安定版は `weekly-2026.10.26`、ナイトリーは Nightly が更新するタグをビルドします。
 
 ```bash
-brew tap y-writings/window-nest https://github.com/y-writings/window-nest
-brew trust --formula y-writings/window-nest/window-nest-nightly
+brew tap yororaji/window-nest https://github.com/yororaji/window-nest
+brew trust --formula yororaji/window-nest/window-nest-nightly
 brew install --formula window-nest-nightly
 ```
 
 安定版は `window-nest-nightly` を `window-nest` に置き換えます。
-`main` をその場でビルドする場合は `brew install --HEAD y-writings/window-nest/window-nest` です。
+`main` をその場でビルドする場合は `brew install --HEAD yororaji/window-nest/window-nest` です。
 Formula 同士、または Cask と同時にはインストールせず、先にインストール済みの方をアンインストールしてください。
 Formula の起動コマンドも `window-nest` ですが、アプリの場所は次です。`/Applications` には配置しません。
 
@@ -154,7 +154,7 @@ weekly タグの作成は **Release macOS app** を自動起動します。
 
 macOS の Swift / Xcode ツールチェーンを使用します。
 ソースからビルドする際は、SwiftPM が GitHub から固定リビジョンの
-[Telemetry SDK](https://github.com/y-writings/telemetry) を取得します。
+[Telemetry SDK](https://github.com/yororaji/telemetry) を取得します。
 
 macOS 27 SDK では SwiftUI の `@State` に同名のマクロが追加されています。WindowNest は
 `State` の property wrapper initializer を明示しているため、`SwiftUIMacros` を含まない
@@ -412,7 +412,7 @@ Applications の一覧では検索への導線を保証するため `/` と `⌘
 PostHog への転送は Collector が行います。
 デバッグビルドとテストからは送信しません。
 
-1. [Collector のセットアップ手順](https://github.com/y-writings/telemetry/blob/main/docs/architecture.md)に沿って、
+1. [Collector のセットアップ手順](https://github.com/yororaji/telemetry/blob/main/docs/architecture.md)に沿って、
    `~/Library/Application Support/telemetry/collector.json` に設定を保存します。
    `device_id` と `distinct_id` には仮名を使います。WindowNest はこのファイルから同じ仮名を読み取ります。
 2. 次の `window-nest` 項目を既存の `apps` に加え、Collector を既定のポートで起動します。
@@ -441,7 +441,7 @@ PostHog への転送は Collector が行います。
 共通属性はアプリ ID・バージョン・種別、設定した仮名 ID、ランダムなセッション ID です。
 対象のアプリ名、ウインドウのタイトル、検索語、入力キー、ウインドウの識別子は送信しません。
 設定をオフにすると新規送信を停止します。すでに Collector が受理したイベントの扱いは
-[Collector のプライバシー設定](https://github.com/y-writings/telemetry/blob/main/docs/privacy.md)を参照してください。
+[Collector のプライバシー設定](https://github.com/yororaji/telemetry/blob/main/docs/privacy.md)を参照してください。
 設定ファイルがない場合や Collector が停止している場合も、ウインドウ切り替えはそのまま使えます。
 
 ## 初期版の対応範囲と既知の制約

@@ -237,7 +237,7 @@ jobs:
           permission-pull-requests: write
       - name: Verify, approve, and enable auto-merge for the Cask pull request
         if: steps.cask-pull-request.outputs.pull-request-number != ''
-        uses: y-writings/pr-seal-action@b75d704586ce38c6f097eac85f41d687c077ff42 # v0.1.1
+        uses: yororaji/pr-seal-action@b75d704586ce38c6f097eac85f41d687c077ff42 # v0.1.1
         with:
           repository: ${{ github.repository }}
           pull-request-number: ${{ steps.cask-pull-request.outputs.pull-request-number }}
