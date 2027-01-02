@@ -1,5 +1,8 @@
+[tools]
+python = "3.12.14"
+
 [settings]
-# Build tasks use the existing toolchain; Docker tasks only need Docker Compose.
+# Swift and Docker tasks use the host toolchain; install the pinned Python before app signing.
 task.run_auto_install = false
 
 [tasks.build]

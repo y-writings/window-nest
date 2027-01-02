@@ -8,11 +8,20 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        with:
+          version: 2026.12.23
+          install_args: python
+          cache: false
       - name: Run tests
         run: swift test
       - name: Test Homebrew Cask generation
-        run: python3 -m unittest discover -s Tests/Homebrew -v
+        run: mise exec -- python3 -m unittest discover -s Tests/Homebrew -v
+        env:
+          MISE_EXEC_AUTO_INSTALL: 'false'
       - name: Run repository checks
-        run: python3 -m unittest discover -s Tests/Checks -v
+        run: mise exec -- python3 -m unittest discover -s Tests/Checks -v
+        env:
+          MISE_EXEC_AUTO_INSTALL: 'false'
       - name: Build app
-        run: make app
+        run: mise run app
