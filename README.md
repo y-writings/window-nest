@@ -152,7 +152,7 @@ weekly タグの作成は **Release macOS app** を自動起動します。
 
 ## ビルドと起動
 
-macOS の Swift / Xcode ツールチェーンを使用します。
+macOS の Swift / Xcode ツールチェーンを使用します。アプリの作成には Python 3 も必要です。
 ソースからビルドする際は、SwiftPM が GitHub から固定リビジョンの
 [Telemetry SDK](https://github.com/yororaji/telemetry) を取得します。
 
@@ -316,21 +316,45 @@ Apple Development 証明書（Personal Team の証明書を含む）を用意し
 security find-identity -v -p codesigning
 ```
 
-表示された証明書名または SHA-1 を、Git の管理対象外である mise のローカル設定に保存します。
+#### 署名設定の読み込みと移行
 
-```bash
-mise set --file .mise/config.local.toml CODE_SIGN_IDENTITY="<証明書名または SHA-1>"
-mise run app
+`mise run app` と `make app` は、次のファイルがあれば、そこにある証明書名または SHA-1 を自動で使います。
+環境変数で保存場所を指定する必要はありません。
+
+```text
+$HOME/.config/yororaji/infra-config-private/window-nest/config.toml
 ```
 
-`.mise/config.local.toml` は自動的に読み込まれ、環境変数の `CODE_SIGN_IDENTITY` が
-アドホック署名という既定値を上書きします。
-証明書名は開発者ごとに異なるため、このファイルは `.gitignore` に登録されています。
-mise を使わない場合はビルドごとに指定できます。
+設定リポジトリは Window Nest の外に配置し、書き込み権限を信頼できる人に限定してください。
+移行時は所有者が既存の `.mise/config.local.toml` から非秘密の識別子だけを次の形式で移します。
+秘密鍵、パスワード、証明書ファイルは置きません。
+
+```toml
+[env]
+CODE_SIGN_IDENTITY = "Example Development Identity"
+```
+
+このファイルの読み込みには Python 3.11 以上を使います。TOML はデータとして読み、mise の信頼設定は不要です。
+ローカル設定、シェル、make の引数に異なる値があっても、署名には共有ファイルの値だけを使います。
+アドホック署名を選ぶ場合は空文字列を指定します。読み取りエラー、キーの欠落、余分な設定、形式の誤りがあれば、
+古い値には戻らずビルド前に停止します。
+
+共有ファイルがない場合に限り、従来どおり mise が読み込む `.mise/config.local.toml` やシェルの
+`CODE_SIGN_IDENTITY` を使います。未設定ならアドホック署名です。mise を使わずに指定する例を示します。
 
 ```bash
 make app CODE_SIGN_IDENTITY="<証明書名または SHA-1>"
 ```
+
+移行動作だけを確認するには、次のテストを任意で実行できます。Python 3.11 以上と mise があれば、
+一時ホームのサンプル設定で `mise run app` の切り替えと復元を検査します。実際の設定やキーチェーンには触れず、署名もしません。
+
+```bash
+python3 -B -m unittest discover -s Tests/Checks -p test_app_signing.py -v
+```
+
+移行後は所有者が不要になったローカル設定だけを削除します。戻すときは元の `.mise/config.local.toml` を必要に応じて復元し、
+共有の `window-nest/config.toml` を標準の場所から一時的に退避してください。
 
 初めて署名方法を切り替えるときだけ、上記の `tccutil reset` の手順で
 アクセシビリティと画面収録の両方をリセットし、現在の `.build/WindowNest.app` を許可し直してください。
@@ -342,40 +366,6 @@ Personal Team の証明書や更新後の証明書で許可が常に引き継が
 Apple の公開資料では明文化されていません。
 また、macOS 15 以降で画面収録について定期的に表示される再確認は別の仕組みであり、
 この署名設定では抑止できません。
-
-#### 署名に使う証明書名を外部で管理する場合
-
-通常のビルド、テスト、CI に外部設定は不要です。複数の作業ツリーで同じ証明書を使う場合は、
-管理者が用意した非公開の設定リポジトリを Window Nest の外に配置します。
-書き込み権限を信頼できる人に限定し、外部の設定を mise で信頼したりシェルで読み込んだりしないでください。
-
-1. 既存の `.mise/config.local.toml` は残し、公開しても問題のない証明書名または SHA-1 だけを
-   設定リポジトリの `window-nest/config.toml` に移します。秘密鍵、パスワード、証明書ファイルは置きません。
-
-   ```toml
-   [env]
-   CODE_SIGN_IDENTITY = "Example Development Identity"
-   ```
-
-2. Window Nest のルートから、Python 3.11 以上で設定を検証します。
-   次のコマンドは設定を変更せず、キーチェーンの参照、ビルド、署名も行いません。
-
-   ```bash
-   YORORAJI_CONFIG_ROOT="$HOME/.config/yororaji/infra-config-private" python3 -I scripts/signing-identity.py >/dev/null
-   ```
-
-3. 検証が成功し、値が元の設定と一致することを確認したら、ビルドごとに絶対パスを指定します。
-
-   ```bash
-   YORORAJI_CONFIG_ROOT="$HOME/.config/yororaji/infra-config-private" mise run app
-   ```
-
-`make app` も同じ指定に対応します。指定時は外部ファイルの値だけで署名方法を決めます。
-キーの省略または空文字列はアドホック署名です。ファイルが読めない場合や形式が不正な場合、
-未対応のキーがある場合はビルド前に停止します。mise は従来どおりローカル設定も読み込みます。
-
-切り替え後、不要になったローカル設定は所有者が取り除いてください。他の設定は残します。
-戻すには `unset YORORAJI_CONFIG_ROOT` を実行し、削除した場合は元の `.mise/config.local.toml` を復元します。
 
 ## 基本操作
 

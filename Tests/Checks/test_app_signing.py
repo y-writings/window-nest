@@ -17,9 +17,7 @@ class AppSigningTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         base = Path(tmp.name)
         self.repo = base / "checkout"
-        self.root = base / "external config"
-        self.config = self.root / "window-nest/config.toml"
-        self.config.parent.mkdir(parents=True)
+        self.config = base / ".config/yororaji/infra-config-private/window-nest/config.toml"
         for name in (
             "Makefile",
             "Resources/Info.plist",
@@ -51,11 +49,14 @@ class AppSigningTests(unittest.TestCase):
 
     def app(self, expected, *options, mise=False):
         args = ["mise", "run", "app"] if mise else ["make", "app", *options]
+        built = self.repo / ".build/release/WindowNest"
+        built.unlink(missing_ok=True)
         record = self.repo / "signed"
         record.unlink(missing_ok=True)
         result = subprocess.run(args, cwd=self.repo, env=self.env, capture_output=True, text=True)
         if expected is None:
             self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(built.exists())
             self.assertFalse(record.exists())
         else:
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -70,45 +71,62 @@ class AppSigningTests(unittest.TestCase):
         self.app("Shell")
         self.app("Make Override", "CODE_SIGN_IDENTITY=Make Override")
 
-    @unittest.skipUnless(sys.version_info >= (3, 11), "external TOML needs Python 3.11")
-    def test_external_path(self):
-        self.config.write_text("[env]")
-        (self.repo / "window-nest").symlink_to(self.config.parent)
-        for path in ("", "../external config", str(self.repo)):
-            self.env["YORORAJI_CONFIG_ROOT"] = path
-            self.app(None)
+    def test_invalid_external_never_uses_shell(self):
+        self.env["CODE_SIGN_IDENTITY"] = "Old"
+        self.config.parent.mkdir(parents=True)
+        self.app("Old")
+        for invalid in (
+            "",
+            "[env",
+            "[env]",
+            "[env]\nCODE_SIGN_IDENTITY = 42",
+            '[env]\nCODE_SIGN_IDENTITY = "bad\\nname"',
+            "[tools]",
+            "[env]\nCODE_SIGN_IDENTITY = 'New'\nOTHER = 1",
+        ):
+            with self.subTest(invalid=invalid):
+                self.config.write_text(invalid)
+                self.app(None)
         self.config.unlink()
-        (self.repo / "local.toml").write_text("[env]")
         self.config.symlink_to(self.repo / "local.toml")
-        self.env["YORORAJI_CONFIG_ROOT"] = str(self.root)
+        self.app(None)
+        (self.repo / "local.toml").write_text('[env]\nCODE_SIGN_IDENTITY = "Local"')
+        self.app(None)
+
+    @unittest.skipIf(os.geteuid() == 0, "root can read files without permission bits")
+    def test_unreadable_external_stops_before_build(self):
+        self.env["CODE_SIGN_IDENTITY"] = "Old"
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text('[env]\nCODE_SIGN_IDENTITY = "External"')
+        self.config.chmod(0)
         self.app(None)
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "external TOML needs Python 3.11")
     def test_external_is_data(self):
-        self.env.update(YORORAJI_CONFIG_ROOT=str(self.root), CODE_SIGN_IDENTITY="Old")
-        self.app(None)
-        for invalid in ("[env", "[env]\nCODE_SIGN_IDENTITY = 42", "[tools]", "[env]\nOTHER = 1"):
-            self.config.write_text(invalid)
-            self.app(None)
-        for optional in ("[env]", '[env]\nCODE_SIGN_IDENTITY = ""'):
-            self.config.write_text(optional)
-            self.app("-")
+        self.config.parent.mkdir(parents=True)
+        self.env["CODE_SIGN_IDENTITY"] = "Old"
+        self.config.write_text('[env]\nCODE_SIGN_IDENTITY = ""')
+        self.app("-")
         value = 'Test "Name" $(touch evaluated) $HOME'
         self.config.write_text(f"[env]\nCODE_SIGN_IDENTITY = '{value}'")
-        self.app(value)
+        self.app(value, "CODE_SIGN_IDENTITY=Make Override")
         self.assertFalse((self.repo / "evaluated").exists())
 
-    @unittest.skipUnless(shutil.which("mise") and sys.version_info >= (3, 11), "requires mise and Python 3.11")
+    @unittest.skipUnless(
+        shutil.which("mise") and sys.version_info >= (3, 11), "requires mise and Python 3.11"
+    )
     def test_mise_switch_and_rollback(self):
         self.app("-", mise=True)
         (self.repo / ".mise/config.local.toml").write_text('[env]\nCODE_SIGN_IDENTITY = "Local"')
-        self.config.write_text('[env]\nCODE_SIGN_IDENTITY = "External"')
         self.app("Local", mise=True)
-        self.env["YORORAJI_CONFIG_ROOT"] = str(self.root)
+        self.config.parent.mkdir(parents=True)
+        self.config.write_text('[env]\nCODE_SIGN_IDENTITY = "External"')
         self.app("External", mise=True)
-        self.config.write_text("[env]")
+        self.config.write_text('[env]\nCODE_SIGN_IDENTITY = ""')
         self.app("-", mise=True)
+        self.config.write_text("[env]")
+        self.app(None, mise=True)
         self.config.write_text("[env")
         self.app(None, mise=True)
-        del self.env["YORORAJI_CONFIG_ROOT"]
+        self.config.rename(self.config.with_suffix(".backup"))
         self.app("Local", mise=True)

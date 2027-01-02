@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-if [ "${YORORAJI_CONFIG_ROOT+x}" ]; then
-    identity=$(python3 -I scripts/signing-identity.py)
+identity=$(python3 -I scripts/signing-identity.py)
+if [ -n "$identity" ]; then
     unset CODE_SIGN_IDENTITY
 else
     identity=${CODE_SIGN_IDENTITY--}
@@ -11,7 +11,7 @@ fi
 if [ "$identity" = - ]; then
     printf '%s\n' \
         'Warning: ad-hoc signing can invalidate macOS permissions after code changes.' \
-        'Set CODE_SIGN_IDENTITY to a signing certificate to keep the app identity stable. See README.md for recovery steps.'
+        'See README.md to configure a stable signing identity and recover permissions.'
 fi
 swift build -c release
 rm -rf .build/WindowNest.app
