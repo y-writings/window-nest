@@ -324,7 +324,7 @@ mise run app
 ```
 
 `.mise/config.local.toml` は自動的に読み込まれ、環境変数の `CODE_SIGN_IDENTITY` が
-Makefile のアドホック署名という既定値を上書きします。
+アドホック署名という既定値を上書きします。
 証明書名は開発者ごとに異なるため、このファイルは `.gitignore` に登録されています。
 mise を使わない場合はビルドごとに指定できます。
 
@@ -342,6 +342,40 @@ Personal Team の証明書や更新後の証明書で許可が常に引き継が
 Apple の公開資料では明文化されていません。
 また、macOS 15 以降で画面収録について定期的に表示される再確認は別の仕組みであり、
 この署名設定では抑止できません。
+
+#### 署名に使う証明書名を外部で管理する場合
+
+通常のビルド、テスト、CI に外部設定は不要です。複数の作業ツリーで同じ証明書を使う場合は、
+管理者が用意した非公開の設定リポジトリを Window Nest の外に配置します。
+書き込み権限を信頼できる人に限定し、外部の設定を mise で信頼したりシェルで読み込んだりしないでください。
+
+1. 既存の `.mise/config.local.toml` は残し、公開しても問題のない証明書名または SHA-1 だけを
+   設定リポジトリの `window-nest/config.toml` に移します。秘密鍵、パスワード、証明書ファイルは置きません。
+
+   ```toml
+   [env]
+   CODE_SIGN_IDENTITY = "Example Development Identity"
+   ```
+
+2. Window Nest のルートから、Python 3.11 以上で設定を検証します。
+   次のコマンドは設定を変更せず、キーチェーンの参照、ビルド、署名も行いません。
+
+   ```bash
+   VISROS_CONFIG_ROOT="$HOME/.config/visros/infra-config" python3 -I scripts/signing-identity.py >/dev/null
+   ```
+
+3. 検証が成功し、値が元の設定と一致することを確認したら、ビルドごとに絶対パスを指定します。
+
+   ```bash
+   VISROS_CONFIG_ROOT="$HOME/.config/visros/infra-config" mise run app
+   ```
+
+`make app` も同じ指定に対応します。指定時は外部ファイルの値だけで署名方法を決めます。
+キーの省略または空文字列はアドホック署名です。ファイルが読めない場合や形式が不正な場合、
+未対応のキーがある場合はビルド前に停止します。mise は従来どおりローカル設定も読み込みます。
+
+切り替え後、不要になったローカル設定は所有者が取り除いてください。他の設定は残します。
+戻すには `unset VISROS_CONFIG_ROOT` を実行し、削除した場合は元の `.mise/config.local.toml` を復元します。
 
 ## 基本操作
 
