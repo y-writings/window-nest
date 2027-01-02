@@ -437,8 +437,28 @@ Applications の一覧では検索への導線を保証するため `/` と `⌘
 PostHog への転送は Collector が行います。
 デバッグビルドとテストからは送信しません。
 
+既存環境の移行は Mac の所有者がローカルで行います。
+
+1. [telemetry #8](https://github.com/yororaji/telemetry/pull/8) と WindowNest の
+   対応変更が両方マージされてから、両リポジトリを更新します。
+2. WindowNest を終了し、設定の編集を止めます。
+   [Collector の移行手順](https://github.com/yororaji/telemetry/blob/main/docs/architecture.md)に沿って
+   ロード状態を記録し、telemetry のルートで `mise run migrate-token` を実行します。
+   `posthog-token` と `collector.json` が `~/.config/yororaji/telemetry/` に移り、
+   実行ファイルと SQLite キューは Application Support に残ります。
+3. 移行先のファイルと権限を確認し、ロード状態が移行前と同じことを確かめます。
+   移行や確認に失敗した場合はここで中断します。成功したら WindowNest のルートで
+   `make app` を実行し、`.build/WindowNest.app` を再インストールして起動します。
+
+旧版は移行後の設定を読めません。新版は旧パス
+`~/Library/Application Support/telemetry/collector.json` を参照しません。
+有効化時に新しい設定がない場合や仮名 ID を読み取れない場合は送信を開始しません。
+設定を修正したら、テレメトリをオンにし直してください。
+
+新規セットアップの手順は次のとおりです。
+
 1. [Collector のセットアップ手順](https://github.com/yororaji/telemetry/blob/main/docs/architecture.md)に沿って、
-   `~/Library/Application Support/telemetry/collector.json` に設定を保存します。
+   `~/.config/yororaji/telemetry/collector.json` に設定を保存します。
    `device_id` と `distinct_id` には仮名を使います。WindowNest はこのファイルから同じ仮名を読み取ります。
 2. 次の `window-nest` 項目を既存の `apps` に加え、Collector を既定のポートで起動します。
 

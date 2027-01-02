@@ -41,9 +41,11 @@ final class UsageTelemetry {
 
     var isAvailable: Bool { appVersion != nil }
 
-    init(appVersion: String?, collectorConfig: URL?) {
+    var hasClient: Bool { client != nil }
+
+    init(appVersion: String?, homeDirectory: URL?) {
         self.appVersion = appVersion
-        self.collectorConfig = collectorConfig
+        self.collectorConfig = homeDirectory?.appendingPathComponent(".config/yororaji/telemetry/collector.json")
     }
 
     static func live() -> UsageTelemetry {
@@ -51,12 +53,10 @@ final class UsageTelemetry {
         let bundle = Bundle.main
         if bundle.bundleIdentifier == "dev.ywritings.WindowNest" {
             let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            let config = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-                .first?.appendingPathComponent("telemetry").appendingPathComponent("collector.json")
-            return UsageTelemetry(appVersion: version, collectorConfig: config)
+            return UsageTelemetry(appVersion: version, homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
         }
         #endif
-        return UsageTelemetry(appVersion: nil, collectorConfig: nil)
+        return UsageTelemetry(appVersion: nil, homeDirectory: nil)
     }
 
     func setEnabled(_ enabled: Bool) {
