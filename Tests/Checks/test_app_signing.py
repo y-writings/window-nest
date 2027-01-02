@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,6 +118,8 @@ class AppSigningTests(unittest.TestCase):
         shutil.which("mise") and sys.version_info >= (3, 11), "requires mise and Python 3.11"
     )
     def test_mise_switch_and_rollback(self):
+        import tomllib
+
         python = Path(self.env["PATH"].split(":")[0]) / "python3"
         python.unlink()
         python.write_text("#!/bin/sh\necho SIMULATED_SYSTEM_PYTHON_3_9 >&2\nexit 39\n")
