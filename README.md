@@ -152,7 +152,7 @@ weekly タグの作成は **Release macOS app** を自動起動します。
 
 ## ビルドと起動
 
-macOS の Swift / Xcode ツールチェーンを使用します。アプリの作成には Python 3 も必要です。
+macOS の Swift / Xcode ツールチェーンを使用します。初回のアプリ作成前に `mise install python` を実行してください。mise が固定する Python 3.12.14 を署名設定の読み取りに使います。
 ソースからビルドする際は、SwiftPM が GitHub から固定リビジョンの
 [Telemetry SDK](https://github.com/yororaji/telemetry) を取得します。
 
@@ -162,6 +162,7 @@ Command Line Tools だけの環境でも通常のビルドと app bundle の作�
 
 ```bash
 xcode-select -p
+mise install python
 mise run build
 mise run app
 ```
@@ -195,7 +196,7 @@ open .build/WindowNest.app
 | `mise run clean`     | ホストのビルド生成物を削除（`make clean`）       |
 | `mise run uninstall` | 手動ビルド版の `.app` を削除（`make uninstall`） |
 
-mise がない場合は、従来どおり `make build` / `make test` / `make app` を利用できます。
+mise がない場合は、従来どおり `make build` / `make test` / `make app` を利用できます。共有署名設定を読む `make app` には Python 3.11 以上を PATH に用意してください。
 タスク実行時のツール自動インストールは無効にしています。共通の lint ツールが必要な場合は、明示的に `mise install` を実行してください。
 
 初回起動後、メニューバーの重なった四角形アイコンから WindowNest を表示できます。
@@ -350,7 +351,7 @@ make app CODE_SIGN_IDENTITY="<証明書名または SHA-1>"
 一時ホームのサンプル設定で `mise run app` の切り替えと復元を検査します。実際の設定やキーチェーンには触れず、署名もしません。
 
 ```bash
-python3 -B -m unittest discover -s Tests/Checks -p test_app_signing.py -v
+mise exec -- python3 -B -m unittest discover -s Tests/Checks -p test_app_signing.py -v
 ```
 
 移行後は所有者が不要になったローカル設定だけを削除します。戻すときは元の `.mise/config.local.toml` を必要に応じて復元し、

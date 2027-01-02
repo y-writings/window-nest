@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,6 +45,8 @@ class AppSigningTests(unittest.TestCase):
             HOME=str(base),
             PATH=f"{tools}:{os.environ['PATH']}",
             MISE_OFFLINE="1",
+            MISE_EXEC_AUTO_INSTALL="false",
+            MISE_DATA_DIR=str(base / "mise-data"),
             MISE_TRUSTED_CONFIG_PATHS=str(self.repo),
         )
 
@@ -116,6 +119,17 @@ class AppSigningTests(unittest.TestCase):
         shutil.which("mise") and sys.version_info >= (3, 11), "requires mise and Python 3.11"
     )
     def test_mise_switch_and_rollback(self):
+        python = Path(self.env["PATH"].split(":")[0]) / "python3"
+        python.unlink()
+        python.write_text("#!/bin/sh\necho SIMULATED_SYSTEM_PYTHON_3_9 >&2\nexit 39\n")
+        python.chmod(0o755)
+        version = tomllib.loads((self.repo / ".mise/config.toml").read_text())["tools"]["python"]
+        subprocess.run(["mise", "link", f"python@{version}", str(Path(sys.executable).resolve().parents[1])],
+                       cwd=self.repo, env=self.env, capture_output=True, check=True)
+        probe = subprocess.run(["mise", "exec", "--", "python3", "-I", "-c",
+                                "import tomllib, sys; print(sys.executable)"],
+                               cwd=self.repo, env=self.env, capture_output=True, text=True, check=True)
+        self.assertEqual(Path(probe.stdout.strip()).resolve(), Path(sys.executable).resolve())
         self.app("-", mise=True)
         (self.repo / ".mise/config.local.toml").write_text('[env]\nCODE_SIGN_IDENTITY = "Local"')
         self.app("Local", mise=True)
