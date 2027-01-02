@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-if [ "${VISROS_CONFIG_ROOT+x}" ]; then
+if [ "${YORORAJI_CONFIG_ROOT+x}" ]; then
     identity=$(python3 -I scripts/signing-identity.py)
     unset CODE_SIGN_IDENTITY
 else

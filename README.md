@@ -361,13 +361,13 @@ Apple の公開資料では明文化されていません。
    次のコマンドは設定を変更せず、キーチェーンの参照、ビルド、署名も行いません。
 
    ```bash
-   VISROS_CONFIG_ROOT="$HOME/.config/visros/infra-config" python3 -I scripts/signing-identity.py >/dev/null
+   YORORAJI_CONFIG_ROOT="$HOME/.config/yororaji/infra-config-private" python3 -I scripts/signing-identity.py >/dev/null
    ```
 
 3. 検証が成功し、値が元の設定と一致することを確認したら、ビルドごとに絶対パスを指定します。
 
    ```bash
-   VISROS_CONFIG_ROOT="$HOME/.config/visros/infra-config" mise run app
+   YORORAJI_CONFIG_ROOT="$HOME/.config/yororaji/infra-config-private" mise run app
    ```
 
 `make app` も同じ指定に対応します。指定時は外部ファイルの値だけで署名方法を決めます。
@@ -375,7 +375,7 @@ Apple の公開資料では明文化されていません。
 未対応のキーがある場合はビルド前に停止します。mise は従来どおりローカル設定も読み込みます。
 
 切り替え後、不要になったローカル設定は所有者が取り除いてください。他の設定は残します。
-戻すには `unset VISROS_CONFIG_ROOT` を実行し、削除した場合は元の `.mise/config.local.toml` を復元します。
+戻すには `unset YORORAJI_CONFIG_ROOT` を実行し、削除した場合は元の `.mise/config.local.toml` を復元します。
 
 ## 基本操作
 

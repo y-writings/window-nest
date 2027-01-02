@@ -5,16 +5,16 @@ from pathlib import Path
 import sys
 
 if sys.version_info < (3, 11):
-    sys.exit("VISROS_CONFIG_ROOT requires Python 3.11 or newer")
+    sys.exit("YORORAJI_CONFIG_ROOT requires Python 3.11 or newer")
 
 import tomllib
 
-root = Path(os.environ.get("VISROS_CONFIG_ROOT", ""))
+root = Path(os.environ.get("YORORAJI_CONFIG_ROOT", ""))
 project = Path(__file__).resolve().parents[1]
 
 try:
     if not root.is_absolute() or root.resolve().is_relative_to(project):
-        sys.exit("VISROS_CONFIG_ROOT must be an absolute directory outside Window Nest")
+        sys.exit("YORORAJI_CONFIG_ROOT must be an absolute directory outside Window Nest")
     config = (root / "window-nest/config.toml").resolve(strict=True)
     if not config.is_relative_to(root.resolve()) or config.is_relative_to(project):
         sys.exit("window-nest/config.toml must stay in the external checkout")
@@ -23,7 +23,7 @@ try:
     with config.open("rb") as source:
         data = tomllib.load(source)
 except (OSError, ValueError, RuntimeError):
-    sys.exit("Cannot read window-nest/config.toml as TOML in VISROS_CONFIG_ROOT")
+    sys.exit("Cannot read window-nest/config.toml as TOML in YORORAJI_CONFIG_ROOT")
 
 env = data.get("env", {})
 if data.keys() - {"env"} or not isinstance(env, dict) or env.keys() - {"CODE_SIGN_IDENTITY"}:

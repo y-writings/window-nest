@@ -75,17 +75,17 @@ class AppSigningTests(unittest.TestCase):
         self.config.write_text("[env]")
         (self.repo / "window-nest").symlink_to(self.config.parent)
         for path in ("", "../external config", str(self.repo)):
-            self.env["VISROS_CONFIG_ROOT"] = path
+            self.env["YORORAJI_CONFIG_ROOT"] = path
             self.app(None)
         self.config.unlink()
         (self.repo / "local.toml").write_text("[env]")
         self.config.symlink_to(self.repo / "local.toml")
-        self.env["VISROS_CONFIG_ROOT"] = str(self.root)
+        self.env["YORORAJI_CONFIG_ROOT"] = str(self.root)
         self.app(None)
 
     @unittest.skipUnless(sys.version_info >= (3, 11), "external TOML needs Python 3.11")
     def test_external_is_data(self):
-        self.env.update(VISROS_CONFIG_ROOT=str(self.root), CODE_SIGN_IDENTITY="Old")
+        self.env.update(YORORAJI_CONFIG_ROOT=str(self.root), CODE_SIGN_IDENTITY="Old")
         self.app(None)
         for invalid in ("[env", "[env]\nCODE_SIGN_IDENTITY = 42", "[tools]", "[env]\nOTHER = 1"):
             self.config.write_text(invalid)
@@ -104,11 +104,11 @@ class AppSigningTests(unittest.TestCase):
         (self.repo / ".mise/config.local.toml").write_text('[env]\nCODE_SIGN_IDENTITY = "Local"')
         self.config.write_text('[env]\nCODE_SIGN_IDENTITY = "External"')
         self.app("Local", mise=True)
-        self.env["VISROS_CONFIG_ROOT"] = str(self.root)
+        self.env["YORORAJI_CONFIG_ROOT"] = str(self.root)
         self.app("External", mise=True)
         self.config.write_text("[env]")
         self.app("-", mise=True)
         self.config.write_text("[env")
         self.app(None, mise=True)
-        del self.env["VISROS_CONFIG_ROOT"]
+        del self.env["YORORAJI_CONFIG_ROOT"]
         self.app("Local", mise=True)
